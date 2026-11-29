@@ -719,6 +719,27 @@ function setLang(l){
 }
 langSel.addEventListener('change', function(){ setLang(langSel.value); });
 
+/* Auto language by IP country — only when no language was chosen manually.
+   Uses Cloudflare's trace endpoint (returns loc=XX). Manual choice always wins. */
+(function(){
+  var manual = null;
+  try{ manual = localStorage.getItem('polypaws-lang'); }catch(e){}
+  if(manual) return;
+  var CC2LANG = { JP:'ja', CN:'zh', TW:'zh', HK:'zh', KR:'ko',
+    ES:'es', MX:'es', AR:'es', CO:'es', CL:'es', PE:'es', VE:'es',
+    FR:'fr', BE:'fr', DE:'de', AT:'de', CH:'de', PT:'pt', BR:'pt' };
+  fetch('https://www.cloudflare.com/cdn-cgi/trace').then(function(r){ return r.text(); }).then(function(txt){
+    var m = /loc=([A-Z]{2})/.exec(txt);
+    if(!m) return;
+    var l = CC2LANG[m[1]];
+    if(l && l !== lang && LANGS.indexOf(l) >= 0){
+      lang = l;
+      langSel.value = l;
+      applyLang();
+    }
+  }).catch(function(){});
+})();
+
 searchEl.addEventListener('input', render);
 applyLang();
 watchReveals(document);
